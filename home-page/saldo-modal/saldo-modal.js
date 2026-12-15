@@ -4,6 +4,7 @@
 let listModal = [];       // Semua data dari DB saldo_modal
 let listMotor = [];       // Semua data dari DB aurosecond-dashboard (untuk hitung sisa kas)
 let deletedIds = [];
+let sedangMenyimpan = false;
 
 // ============================================================
 // INIT
@@ -41,7 +42,7 @@ async function tarikDataSaldoModal() {
     // Ambil data motor untuk hitung sisa kas (termasuk FK saldo modal)
     const { data: dataMotor, error: errMotor } = await client
       .from(TABLE_MOTOR)
-      .select('id, nama, modal_niko, modal_fikri, total_pengeluaran, status, saldo_modal_niko_id, saldo_modal_fikri_id');
+      .select('id, nama, modal_niko, modal_fikri, total_pengeluaran, pengeluaran, status, saldo_modal_niko_id, saldo_modal_fikri_id');
 
     if (errMotor) throw errMotor;
 
@@ -50,7 +51,12 @@ async function tarikDataSaldoModal() {
       keterangan: row.keterangan || '',
       nominal: Number(row.nominal || 0),
       group: row.group || 'niko',
-      status: row.status || 'tersedia'
+      status: row.status || 'tersedia',
+      tersimpan: {
+        keterangan: row.keterangan || '',
+        nominal: Number(row.nominal || 0),
+        status: row.status || 'tersedia'
+      }
     }));
 
     listMotor = (dataMotor || []).map((row) => ({
@@ -59,6 +65,7 @@ async function tarikDataSaldoModal() {
       modalNiko: Number(row.modal_niko || 0),
       modalFikri: Number(row.modal_fikri || 0),
       totalPengeluaran: Number(row.total_pengeluaran || 0),
+      pengeluaran: row.pengeluaran,
       status: row.status || 'Ready',
       saldoModalNikoId: row.saldo_modal_niko_id || null,
       saldoModalFikriId: row.saldo_modal_fikri_id || null
@@ -122,9 +129,11 @@ async function tarikDataSaldoModal() {
 
     deletedIds = [];
     renderSemuaTabel();
+    return true;
   } catch (err) {
     console.error('Gagal mengambil data:', err);
     tampilkanToast('Gagal memuat data dari server.');
+    return false;
   } finally {
     if (loader) loader.classList.add('hidden');
   }
@@ -199,7 +208,7 @@ function renderGrupTabel(group, tbodyId, totalId) {
       </td>
       <td class="py-1.5 sm:py-2 px-1 sm:px-2 text-center">
         <button onclick="hapusBaris(${globalIdx})" title="Hapus sumber ini"
-          class="bg-red-50 hover:bg-red-100 text-red-500 border border-red-200 h-7 w-7 sm:h-8 sm:w-8 rounded-lg cursor-pointer flex items-center justify-center transition shadow-2xs mx-auto">
+          class="auro-danger h-7 w-7 sm:h-8 sm:w-8 rounded-lg cursor-pointer flex items-center justify-center transition shadow-2xs mx-auto">
           <i class="fa-solid fa-trash-can text-xs"></i>
         </button>
       </td>
@@ -293,6 +302,38 @@ function updateRingkasanAtas() {
 // ============================================================
 // CARD 3: SISA TOTAL DANA
 // ============================================================
+function rincianKekuranganKas(motor, totalModal) {
+  // Data lama bisa menyimpan rincian sebagai teks JSON atau hanya menyimpan total.
+  let pengeluaran = motor.pengeluaran;
+  if (typeof pengeluaran === 'string') {
+    try {
+      pengeluaran = JSON.parse(pengeluaran);
+    } catch {
+      return '';
+    }
+  }
+  if (!Array.isArray(pengeluaran)) return '';
+
+  let totalBerjalan = 0;
+  const rincian = [];
+  for (const baris of pengeluaran) {
+    const nominal = Number(baris?.item);
+    if (!Number.isFinite(nominal) || nominal < 0) return '';
+
+    const kurangSebelumnya = Math.max(0, totalBerjalan - totalModal);
+    totalBerjalan += nominal;
+    const bagianKasBersama = Math.max(0, totalBerjalan - totalModal) - kurangSebelumnya;
+    if (bagianKasBersama > 0) {
+      const keterangan = String(baris?.ket ?? '').trim() || 'Tanpa keterangan';
+      rincian.push({ keterangan, nominal: bagianKasBersama });
+    }
+  }
+
+  if (totalBerjalan !== motor.totalPengeluaran) return '';
+  if (rincian.length === 1) return rincian[0].keterangan;
+  return rincian.map(({ keterangan, nominal }) => `${keterangan} ${formatRupiahDisplay(nominal)}`).join('\n');
+}
+
 function updateCard3() {
   // 1. Modal Tersedia = modal yang belum dipakai sama sekali
   const modalTersedia = listModal.filter((m) => m.status === 'tersedia');
@@ -301,6 +342,8 @@ function updateCard3() {
   // 2. Sisa Modal Kas = dari motor yang sedang berjalan (Ready)
   //    Dinamis: Jika motor terhubung ke saldo_modal, gunakan nominal terbaru dari listModal!
   const motorReady = listMotor.filter((m) => m.status === 'Ready');
+  const catatanKas = [];
+  let totalTalangan = 0;
   const totalSisaKas = motorReady.reduce((acc, motor) => {
     let mNiko = motor.modalNiko;
     if (motor.saldoModalNikoId) {
@@ -314,8 +357,18 @@ function updateCard3() {
       if (sm) mFikri = sm.nominal;
     }
 
-    const kasMotor = (mNiko + mFikri) - motor.totalPengeluaran;
-    return acc + (kasMotor > 0 ? kasMotor : 0);
+    const totalModal = mNiko + mFikri;
+    const kasMotor = totalModal - motor.totalPengeluaran;
+    if (kasMotor < 0) {
+      const talangan = -kasMotor;
+      totalTalangan += talangan;
+      catatanKas.push({
+        nama: motor.nama || 'Motor tanpa nama',
+        rincian: rincianKekuranganKas(motor, totalModal),
+        talangan
+      });
+    }
+    return acc + kasMotor;
   }, 0);
 
   // 3. Total Dana Aman
@@ -324,7 +377,7 @@ function updateCard3() {
   // 4. Total modal keseluruhan (untuk progress bar)
   const totalModalKeseluruhan = listModal.reduce((a, b) => a + (b.nominal || 0), 0);
   const persen = totalModalKeseluruhan > 0
-    ? Math.min(100, Math.round((totalDanaAman / totalModalKeseluruhan) * 100))
+    ? Math.max(0, Math.min(100, Math.round((totalDanaAman / totalModalKeseluruhan) * 100)))
     : 0;
 
   // Update DOM
@@ -332,6 +385,12 @@ function updateCard3() {
   const elTersediaCount = document.getElementById('card3TersediaCount');
   const elSisaKas = document.getElementById('card3SisaKas');
   const elSisaKasCount = document.getElementById('card3SisaKasCount');
+  const elTalangan = document.getElementById('card3Talangan');
+  const elTalanganTotal = document.getElementById('card3TalanganTotal');
+  const elTalanganCount = document.getElementById('card3TalanganCount');
+  const elCatatanKas = document.getElementById('card3CatatanKas');
+  const templateCatatan = document.getElementById('card3CatatanKasItem');
+  const elKasKurang = document.getElementById('card3KasKurang');
   const elTotal = document.getElementById('card3Total');
   const elTotalModal = document.getElementById('card3TotalModal');
   const elProgress = document.getElementById('card3ProgressBar');
@@ -340,78 +399,114 @@ function updateCard3() {
   if (elTersediaCount) elTersediaCount.innerText = `${modalTersedia.length} sumber`;
   if (elSisaKas) elSisaKas.innerText = formatRupiahDisplay(totalSisaKas);
   if (elSisaKasCount) elSisaKasCount.innerText = `dari ${motorReady.length} motor aktif`;
+  if (elTalangan) {
+    elTalangan.hidden = catatanKas.length === 0;
+    if (elTalangan.hidden) elTalangan.open = false;
+  }
+  if (elTalanganTotal) elTalanganTotal.textContent = formatRupiahDisplay(totalTalangan);
+  if (elTalanganCount) elTalanganCount.textContent = `${catatanKas.length} motor`;
+  if (elCatatanKas && templateCatatan) {
+    const catatan = catatanKas.map(({ nama, rincian, talangan }) => {
+      const item = templateCatatan.content.firstElementChild.cloneNode(true);
+      item.querySelector('[data-motor]').textContent = nama;
+      const elPengeluaran = item.querySelector('[data-pengeluaran]');
+      elPengeluaran.textContent = rincian;
+      elPengeluaran.hidden = !rincian;
+      item.querySelector('[data-nominal]').textContent = formatRupiahDisplay(talangan);
+      return item;
+    });
+    elCatatanKas.replaceChildren(...catatan);
+  }
+  if (elKasKurang) {
+    elKasKurang.hidden = totalSisaKas >= 0;
+    elKasKurang.textContent = totalSisaKas < 0
+      ? `Sisa kas bersama kurang ${formatRupiahDisplay(-totalSisaKas)} untuk menutup semua pengeluaran.`
+      : '';
+  }
   if (elTotal) elTotal.innerText = formatRupiahDisplay(totalDanaAman);
   if (elTotalModal) elTotalModal.innerText = formatRupiahDisplay(totalModalKeseluruhan);
   if (elProgress) elProgress.style.width = `${persen}%`;
 }
 
 // ============================================================
-// SIMPAN PER GROUP
+// SIMPAN MODAL NIKO DAN FIKRI
 // ============================================================
-async function simpanGroup(group) {
+async function simpanSemuaModal() {
+  if (sedangMenyimpan) return;
+  sedangMenyimpan = true;
+
+  const form = document.getElementById('formSaldoModal');
   const loader = document.getElementById('globalLoader');
+  if (form) form.disabled = true;
   if (loader) loader.classList.remove('hidden');
 
   try {
     const client = getSupabase();
     if (!client) throw new Error('Supabase client belum diinisialisasi');
 
-    // Hapus baris yang dihapus user
-    if (deletedIds.length > 0) {
-      const { error: delErr } = await client
-        .from(TABLE_SALDO_MODAL)
-        .delete()
-        .in('id', deletedIds);
-      if (delErr) throw delErr;
-      deletedIds = [];
-    }
+    for (const item of listModal) {
+      const data = {
+        keterangan: String(item.keterangan || '').trim(),
+        nominal: item.nominal,
+        group: item.group,
+        status: item.status || 'tersedia'
+      };
 
-    // Simpan/update baris untuk group ini saja
-    const dataGrup = listModal.filter((m) => m.group === group);
+      if (!item.id) {
+        if (data.keterangan === '' && data.nominal === 0) continue;
 
-    for (const item of dataGrup) {
-      const ket = String(item.keterangan || '').trim();
-      const nom = parseNominal(item.nominal);
-      const grp = item.group;
-      const sts = item.status || 'tersedia';
+        const { data: baru, error } = await client.from(TABLE_SALDO_MODAL)
+          .insert(data)
+          .select('id')
+          .single();
+        if (error) throw error;
+        item.id = baru.id;
+        item.tersimpan = data;
+        continue;
+      }
 
-      if (item.id) {
-        // Update existing di TABLE_SALDO_MODAL
-        const { error: updErr } = await client
-          .from(TABLE_SALDO_MODAL)
-          .update({ keterangan: ket, nominal: nom, group: grp, status: sts })
+      const tersimpan = item.tersimpan;
+      const nominalBerubah = tersimpan?.nominal !== data.nominal;
+      if (tersimpan?.keterangan !== data.keterangan || nominalBerubah || tersimpan?.status !== data.status) {
+        const { error } = await client.from(TABLE_SALDO_MODAL)
+          .update(data)
           .eq('id', item.id);
-        if (updErr) throw updErr;
+        if (error) throw error;
 
-        // Sinkronisasi otomatis HANYA ke motor aktif (Ready) yang memakai saldo modal ini
-        // Unit yang sudah Terjual TIDAK BOLEH diubah karena merupakan data transaksi historis yang telah selesai!
-        if (grp === 'niko') {
-          await client.from(TABLE_MOTOR)
-            .update({ modal_niko: nom })
-            .eq('saldo_modal_niko_id', item.id)
-            .eq('status', 'Ready');
-        } else {
-          await client.from(TABLE_MOTOR)
-            .update({ modal_fikri: nom })
-            .eq('saldo_modal_fikri_id', item.id)
-            .eq('status', 'Ready');
-        }
-      } else if (ket !== '' || nom > 0) {
-        // Insert baru
-        const { error: insErr } = await client
-          .from(TABLE_SALDO_MODAL)
-          .insert([{ keterangan: ket, nominal: nom, group: grp, status: sts }]);
-        if (insErr) throw insErr;
+        item.tersimpan = data;
+        if (nominalBerubah) item.perluSinkronisasi = true;
+      }
+
+      if (item.perluSinkronisasi) {
+        const kolomModal = data.group === 'niko' ? 'modal_niko' : 'modal_fikri';
+        const { error: sinkronisasiError } = await client.from(TABLE_MOTOR)
+          .update({ [kolomModal]: data.nominal })
+          .eq(`saldo_${kolomModal}_id`, item.id)
+          .eq('status', 'Ready');
+        if (sinkronisasiError) throw sinkronisasiError;
+        item.perluSinkronisasi = false;
       }
     }
 
-    await tarikDataSaldoModal();
-    const label = group === 'niko' ? 'Niko Group' : 'Fikri Group';
-    tampilkanToast(`Data ${label} berhasil disimpan!`);
+    if (deletedIds.length > 0) {
+      const { error } = await client.from(TABLE_SALDO_MODAL)
+        .delete()
+        .in('id', deletedIds);
+      if (error) throw error;
+      deletedIds = [];
+    }
+
+    if (await tarikDataSaldoModal()) {
+      tampilkanToast('Modal Niko dan Fikri berhasil disimpan.');
+    } else {
+      tampilkanToast('Modal tersimpan, tetapi tampilan gagal dimuat ulang.');
+    }
   } catch (err) {
-    console.error('Gagal menyimpan:', err);
-    tampilkanToast('Gagal menyimpan: ' + (err.message || err));
+    console.error('Gagal menyimpan modal:', err);
+    tampilkanToast('Penyimpanan belum selesai. Input tetap ada, silakan coba simpan lagi.');
   } finally {
+    sedangMenyimpan = false;
+    if (form) form.disabled = false;
     if (loader) loader.classList.add('hidden');
   }
 }

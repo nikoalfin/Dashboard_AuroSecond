@@ -34,11 +34,6 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-function kembaliKeBeranda() {
-  // Kembali murni hanya untuk navigasi tanpa menyimpan data otomatis
-  window.location.href = '../index.html';
-}
-
 // ============================================================
 // INISIALISASI HALAMAN: ambil saldo modal + data motor sekaligus
 // ============================================================
@@ -418,6 +413,7 @@ function tambahBarisPengeluaran(keterangan = '', jumlah = '0', hitungUlang = tru
   tdKet.className = 'py-2 px-3';
   const inputKet = document.createElement('input');
   inputKet.type = 'text';
+  inputKet.setAttribute('aria-label', 'Keterangan pengeluaran');
   inputKet.className = 'w-full bg-white border border-gray-300 rounded px-2.5 py-1 text-sm focus:outline-none focus:border-blue-500 capitalize';
   inputKet.value = toTitleCase(keterangan);
   inputKet.placeholder = 'Keterangan operasional...';
@@ -435,6 +431,8 @@ function tambahBarisPengeluaran(keterangan = '', jumlah = '0', hitungUlang = tru
   tdJml.className = 'py-2 px-3';
   const inputJml = document.createElement('input');
   inputJml.type = 'text';
+  inputJml.inputMode = 'numeric';
+  inputJml.setAttribute('aria-label', 'Jumlah pengeluaran dalam rupiah');
   inputJml.className = 'w-full bg-white border border-gray-300 rounded px-2.5 py-1 text-sm text-left font-semibold text-gray-700 class-jumlah';
   const cleanJumlah = typeof jumlah === 'number' ? jumlah : Number(String(jumlah).replace(/\D/g, '')) || 0;
   inputJml.value = cleanJumlah.toLocaleString('id-ID');
@@ -449,7 +447,9 @@ function tambahBarisPengeluaran(keterangan = '', jumlah = '0', hitungUlang = tru
   const tdAksi = document.createElement('td');
   tdAksi.className = 'py-2 px-3 text-center';
   const btnHapus = document.createElement('button');
-  btnHapus.className = 'bg-red-50 hover:bg-red-100 text-red-500 border border-red-200 h-8 w-8 rounded-lg cursor-pointer flex items-center justify-center transition shadow-sm';
+  btnHapus.type = 'button';
+  btnHapus.setAttribute('aria-label', 'Hapus baris pengeluaran');
+  btnHapus.className = 'auro-danger h-8 w-8 rounded-lg cursor-pointer flex items-center justify-center transition shadow-sm';
   btnHapus.innerHTML = '<i class="fa-solid fa-trash-can text-xs"></i>';
   btnHapus.addEventListener('click', async function () {
     const yakinHapus = await tampilkanKonfirmasi('Apakah Anda yakin ingin menghapus baris pengeluaran ini?', 'Hapus Pengeluaran?');

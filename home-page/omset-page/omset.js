@@ -247,7 +247,7 @@ function renderTabelKeuangan(motorList) {
         <td class="py-3 px-4 sm:px-5 text-right font-semibold text-blue-600 whitespace-nowrap">${formatRupiah(penjualan)}</td>
         <td class="py-3 px-4 sm:px-5 text-right text-gray-500 whitespace-nowrap">${formatRupiah(pengeluaran)}</td>
         <td class="py-3 px-4 sm:px-5 text-right font-bold ${untungTextClass} whitespace-nowrap">${untungSign}${formatRupiah(untungBersih)}</td>
-        <td class="py-3 px-4 sm:px-5 text-right font-semibold text-indigo-600 whitespace-nowrap">${formatRupiah(bagiHasil)}</td>
+        <td class="py-3 px-4 sm:px-5 text-right font-semibold auro-accent whitespace-nowrap">${formatRupiah(bagiHasil)}</td>
       </tr>
     `;
 
@@ -282,11 +282,11 @@ function renderTabelKeuangan(motorList) {
             <span class="text-[10px] text-gray-500 font-bold uppercase tracking-wider block mb-0.5">Biaya Ops & Modal</span>
             <span class="font-bold text-gray-700 text-xs sm:text-sm whitespace-nowrap">${formatRupiah(pengeluaran)}</span>
           </div>
-          <div class="col-span-2 bg-indigo-50/50 px-3 py-2 rounded-lg border border-indigo-100/70 flex justify-between items-center text-xs">
-            <span class="text-indigo-900 font-semibold text-[11px] sm:text-xs flex items-center gap-1.5">
-              <i class="fa-solid fa-user-group text-indigo-500 text-[11px]"></i> Bagi Hasil Niko & Fikri (50%)
+          <div class="col-span-2 bg-blue-50/50 px-3 py-2 rounded-lg border border-blue-100/70 flex justify-between items-center text-xs">
+            <span class="auro-accent font-semibold text-[11px] sm:text-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-user-group auro-accent text-[11px]"></i> Bagi Hasil Niko & Fikri (50%)
             </span>
-            <span class="font-extrabold text-indigo-700 text-xs sm:text-sm whitespace-nowrap">${formatRupiah(bagiHasil)}</span>
+            <span class="font-extrabold auro-accent text-xs sm:text-sm whitespace-nowrap">${formatRupiah(bagiHasil)}</span>
           </div>
         </div>
       </div>
@@ -355,6 +355,7 @@ function updateGrafikKeuangan(motorList, filterBulan, filterTahun) {
   }
 
   // Buat chart baru dengan visual premium dan modern
+  const chartFont = getComputedStyle(document.body).fontFamily;
   chartInstance = new Chart(ctx, {
     type: 'bar',
     data: {
@@ -363,8 +364,8 @@ function updateGrafikKeuangan(motorList, filterBulan, filterTahun) {
         {
           label: 'Keuntungan Niko',
           data: dataNiko,
-          backgroundColor: 'rgba(99, 102, 241, 0.85)', // Indigo 500 dengan opacity
-          borderColor: 'rgb(99, 102, 241)',
+          backgroundColor: 'rgba(36, 120, 255, 0.85)',
+          borderColor: '#2478FF',
           borderWidth: 1.5,
           borderRadius: 4,
           stack: 'Combined'
@@ -387,14 +388,14 @@ function updateGrafikKeuangan(motorList, filterBulan, filterTahun) {
         legend: {
           position: 'top',
           labels: {
-            font: { family: 'Outfit, Inter, sans-serif', weight: 'bold', size: 12 },
+            font: { family: chartFont, weight: 'bold', size: 12 },
             color: '#475569'
           }
         },
         tooltip: {
           backgroundColor: 'rgba(15, 23, 42, 0.9)',
-          titleFont: { family: 'Outfit, Inter, sans-serif', weight: 'bold' },
-          bodyFont: { family: 'Outfit, Inter, sans-serif' },
+          titleFont: { family: chartFont, weight: 'bold' },
+          bodyFont: { family: chartFont },
           callbacks: {
             label: function(context) {
               let label = context.dataset.label || '';
@@ -420,7 +421,7 @@ function updateGrafikKeuangan(motorList, filterBulan, filterTahun) {
           stacked: true,
           grid: { display: false },
           ticks: {
-            font: { family: 'Outfit, Inter, sans-serif', weight: '500', size: 11 },
+            font: { family: chartFont, weight: '500', size: 11 },
             color: '#64748b'
           }
         },
@@ -428,7 +429,7 @@ function updateGrafikKeuangan(motorList, filterBulan, filterTahun) {
           stacked: true,
           grid: { color: '#f1f5f9' },
           ticks: {
-            font: { family: 'Outfit, Inter, sans-serif', size: 11 },
+            font: { family: chartFont, size: 11 },
             color: '#64748b',
             callback: function(value) {
               // Tampilkan format kelipatan juta/ribu untuk keindahan sumbu Y

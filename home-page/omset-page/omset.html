@@ -6,7 +6,7 @@
   <title>Aurosecond - Laporan Omset & Keuntungan</title>
   <link rel="icon" type="image/jpeg" href="../../image/auro.jpeg" />
   <link rel="manifest" href="../../manifest.json" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#2478FF" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Auro Second" />
@@ -15,10 +15,12 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <!-- Chart.js Library CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- Komponen Reusable Header -->
-  <script src="../../components/app-header.js"></script>
+  <link rel="stylesheet" href="../../components/auro-navigation.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+  <script defer src="../../components/auro-navigation.js"></script>
 </head>
-<body class="bg-gray-50 text-gray-800 min-h-screen">
+<body class="auro-shell min-h-screen">
+  <auro-navigation root="../../" page="omset"></auro-navigation>
   <!-- Global Loader -->
   <div id="globalLoader" class="fixed inset-0 bg-white/80 z-50 flex flex-col items-center justify-center gap-3">
     <svg class="animate-spin h-9 w-9 text-blue-600" viewBox="0 0 100 100" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -28,23 +30,7 @@
     <p class="text-xs font-bold text-gray-600 tracking-wide">Loading data keuangan...</p>
   </div>
 
-  <!-- Komponen Header Navigasi Sticky -->
-  <app-header 
-    back-text="Kembali ke dashboard" 
-    back-url="../index.html" 
-    title="Analisis Omset & Profit" 
-    max-width="max-w-6xl">
-  </app-header>
-
-  <div class="max-w-6xl mx-auto px-3.5 sm:px-6 md:px-8 pb-8">
-    <!-- Title Section -->
-    <div class="border-b border-gray-200 pb-4 mb-5 sm:mb-6">
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-blue-600 flex items-center gap-2">
-        <i class="fa-solid fa-chart-line"></i> Analisis Omset & Profit
-      </h1>
-      <p class="text-xs sm:text-sm text-gray-500 mt-1">Laporan untung bersih per bulan bagi hasil Niko & Fikri secara realtime</p>
-    </div>
-
+  <div class="auro-content pb-8">
     <!-- Filter Section -->
     <div class="bg-white border border-gray-200 rounded-xl p-3.5 sm:p-5 shadow-sm mb-5 sm:mb-6">
       <h2 class="text-xs sm:text-sm font-bold text-gray-700 uppercase tracking-wider mb-3 sm:mb-4 flex items-center gap-2">
@@ -67,7 +53,7 @@
     <!-- Stats Cards Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-6">
       <!-- Card Omset -->
-      <div class="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl p-4 sm:p-5 shadow-md flex flex-col justify-between relative overflow-hidden">
+      <div class="auro-feature text-white rounded-xl p-4 sm:p-5 shadow-md flex flex-col justify-between relative overflow-hidden">
         <div class="absolute -right-4 -bottom-4 opacity-10 text-7xl"><i class="fa-solid fa-coins"></i></div>
         <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-blue-100">Total Omset</span>
         <h3 id="txtTotalOmset" class="text-xl sm:text-2xl font-extrabold mt-1 sm:mt-2">Rp 0</h3>
@@ -84,9 +70,9 @@
 
       <!-- Card Untung Niko -->
       <div class="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm flex flex-col justify-between relative overflow-hidden">
-        <div class="absolute -right-4 -bottom-4 opacity-5 text-7xl text-indigo-600"><i class="fa-solid fa-user-tie"></i></div>
+        <div class="absolute -right-4 -bottom-4 opacity-5 text-7xl auro-accent"><i class="fa-solid fa-user-tie"></i></div>
         <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-400">Bagi Hasil Niko (50%)</span>
-        <h3 id="txtUntungNiko" class="text-xl sm:text-2xl font-extrabold text-indigo-600 mt-1 sm:mt-2">Rp 0</h3>
+        <h3 id="txtUntungNiko" class="text-xl sm:text-2xl font-extrabold auro-accent mt-1 sm:mt-2">Rp 0</h3>
         <span class="text-[10px] text-gray-400 mt-1">Bersih untuk Niko</span>
       </div>
 
@@ -120,7 +106,7 @@
         </div>
 
         <!-- Toggle Tampilan: Kartu (Mobile) vs Tabel -->
-        <div class="inline-flex p-0.5 bg-gray-200/80 rounded-lg text-xs font-medium border border-gray-200">
+        <div class="auro-view-toggle inline-flex p-0.5 bg-gray-200/80 rounded-lg text-xs font-medium border border-gray-200">
           <button id="btnViewCard" type="button" onclick="setOmsetView('card')"
             class="px-2.5 py-1 rounded-md transition flex items-center gap-1.5 cursor-pointer bg-white text-blue-600 shadow-xs font-bold">
             <i class="fa-solid fa-grip-vertical text-[11px]"></i>

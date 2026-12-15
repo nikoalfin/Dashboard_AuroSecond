@@ -20,9 +20,9 @@ document.addEventListener('DOMContentLoaded', () => {
             pengeluaran ini? Tindakan ini tidak bisa dibatalkan.</p>
           <div class="flex gap-3 mt-6">
             <button id="btnCancelConfirm"
-              class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-98 cursor-pointer">Batal</button>
+              class="flex-1 auro-secondary font-bold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-98 cursor-pointer">Batal</button>
             <button id="btnActionConfirm"
-              class="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition-all shadow-lg shadow-red-600/15 active:scale-98 cursor-pointer">Ya,
+              class="flex-1 auro-danger font-bold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-98 cursor-pointer">Ya,
               Hapus</button>
           </div>
         </div>
