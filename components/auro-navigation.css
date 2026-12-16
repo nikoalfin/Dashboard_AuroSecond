@@ -443,7 +443,7 @@ auro-navigation {
   position: relative;
   display: grid;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 3;
   place-items: center;
   overflow: hidden;
   border: 1px solid var(--auro-line);
@@ -457,7 +457,7 @@ auro-navigation {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
 
 .auro-unit-photo-placeholder:not(.hidden) {
@@ -492,38 +492,108 @@ auro-navigation {
 }
 
 @media (max-width: 639px) {
-  .auro-detail-expenses table {
-    min-width: 0;
+  table.auro-expense-table {
+    /* Jumlah dan Aksi tetap memakai lebar 8rem dan 4rem. */
+    width: calc(12rem + var(--auro-expense-description-width, 6.5rem));
+    min-width: 100%;
     table-layout: fixed;
   }
+}
 
-  .auro-detail-expenses th,
-  .auro-detail-expenses td {
-    padding-inline: 5px;
-  }
+.auro-photo-dialog {
+  inset: 0;
+  width: min(calc(100% - 24px), 440px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--auro-line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--auro-ink);
+}
 
-  .auro-detail-expenses th:nth-child(3) {
-    width: 36%;
-  }
+.auro-photo-dialog::backdrop {
+  background: rgb(16 40 68 / .55);
+}
 
-  .auro-detail-expenses th:last-child {
-    width: 52px;
-  }
+.auro-photo-dialog-content {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
 
-  .auro-detail-expenses input {
-    min-height: 42px;
-    padding-inline: 5px;
-    font-size: 16px;
-  }
+.auro-photo-dialog h2 {
+  font-size: 18px;
+  font-weight: 800;
+}
 
-  .auro-detail-expenses td:last-child button {
-    width: 42px;
-    height: 42px;
-  }
+.auro-photo-dialog p {
+  color: var(--auro-muted);
+  font-size: 13px;
+}
 
-  .auro-expense-add-label {
-    display: none;
-  }
+.auro-photo-dialog p:empty {
+  display: none;
+}
+
+.auro-photo-frame {
+  position: relative;
+  width: min(100%, 52dvh);
+  aspect-ratio: 4 / 3;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--auro-surface);
+  touch-action: none;
+  cursor: grab;
+}
+
+.auro-photo-frame:active {
+  cursor: grabbing;
+}
+
+.auro-photo-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
+}
+
+.auro-photo-sliders {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  font-size: 12px;
+}
+
+.auro-photo-sliders input {
+  width: 100%;
+  min-height: 36px;
+  accent-color: var(--auro-brand);
+}
+
+.auro-photo-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.auro-photo-dialog-actions button {
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.auro-photo-dialog button:disabled {
+  opacity: .55;
 }
 
 .auro-note-page {

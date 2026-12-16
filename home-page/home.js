@@ -194,8 +194,7 @@ function renderBeranda() {
 
     const imgHtml = motor.gambar
       ? `<div class="w-full aspect-[4/3] rounded-lg overflow-hidden mb-3 bg-gray-100 border border-gray-100">
-           <img src="${motor.gambar}" alt="${motor.nama}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover"
-             onerror="handleMotorImageError(this, '${motor.gambar}')" />
+           <img loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
          </div>`
       : `<div class="w-full aspect-[4/3] rounded-lg bg-gray-50 flex items-center justify-center mb-3 text-gray-300 border border-dashed border-gray-200"><i class="fa-solid fa-motorcycle text-3xl"></i></div>`;
 
@@ -216,6 +215,14 @@ function renderBeranda() {
                 <span>Total Ops:</span><span class="font-bold text-gray-800">${formatRupiah(motor.totalPengeluaran || 0)}</span>
             </div>
         `;
+    if (motor.gambar) {
+      const foto = bacaPosisiFoto(motor.gambar);
+      const image = card.querySelector('img');
+      image.alt = motor.nama;
+      image.style.objectPosition = `${foto.x}% ${foto.y}%`;
+      image.addEventListener('error', () => handleMotorImageError(image, foto.src));
+      image.src = foto.src;
+    }
     grid.appendChild(card);
     renderedCount++;
   });

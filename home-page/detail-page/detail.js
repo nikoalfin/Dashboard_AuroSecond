@@ -3,7 +3,10 @@ let idMotorAktif = null;
 let selectedGambarBase64 = null;
 let selectedGambarNama = null;
 let currentGambarUrl = '';
+let posisiFotoUnit = { x: 50, y: 50 };
+let prosesPilihFoto = 0;
 let payloadData = {};
+const pengukurTeksPengeluaran = document.createElement('canvas').getContext('2d');
 window.apakahAdaPerubahan = false;
 
 // State saldo modal untuk dropdown
@@ -149,6 +152,8 @@ async function inisialisasiHalaman() {
 
     const pageDetail = document.getElementById('pageDetail');
     if (pageDetail) pageDetail.classList.remove('hidden');
+    ukurKolomKeteranganPengeluaran();
+    document.fonts?.ready.then(ukurKolomKeteranganPengeluaran);
   } catch (err) {
     console.error(err);
     tampilkanToast('Gagal sinkronisasi data dari Supabase.');
@@ -252,7 +257,11 @@ function setPreviewGambarUI(url) {
   const previewImg = document.getElementById('previewGambar');
   const placeholderDiv = document.getElementById('placeholderGambar');
   const btnHapus = document.getElementById('btnHapusGambar');
-  if (!previewImg || !placeholderDiv || !btnHapus) return;
+  const btnAtur = document.getElementById('btnAturGambar');
+  if (!previewImg || !placeholderDiv || !btnHapus || !btnAtur) return;
+
+  btnAtur.classList.toggle('hidden', !url);
+  previewImg.style.objectPosition = `${posisiFotoUnit.x}% ${posisiFotoUnit.y}%`;
 
   if (url) {
     previewImg.src = url;
@@ -265,6 +274,19 @@ function setPreviewGambarUI(url) {
     placeholderDiv.classList.remove('hidden');
     btnHapus.classList.add('hidden');
   }
+}
+
+function pratinjauFotoUnit() {
+  const src = selectedGambarBase64 || currentGambarUrl;
+  if (!src) {
+    document.getElementById('inputGambar').click();
+    return;
+  }
+  pengaturFoto.buka(src, posisiFotoUnit, (posisi) => {
+    posisiFotoUnit = posisi;
+    setPreviewGambarUI(src);
+    hitungSemua();
+  });
 }
 
 function bukaDetailMotor(id, saldoNikoId = null, saldoFikriId = null) {
@@ -283,7 +305,9 @@ function bukaDetailMotor(id, saldoNikoId = null, saldoFikriId = null) {
   // Load status gambar unit motor
   selectedGambarBase64 = null;
   selectedGambarNama = null;
-  currentGambarUrl = motor.gambar || '';
+  const foto = bacaPosisiFoto(motor.gambar || '');
+  currentGambarUrl = foto.src;
+  posisiFotoUnit = { x: foto.x, y: foto.y };
 
   const inputGambar = document.getElementById('inputGambar');
   if (inputGambar) inputGambar.value = '';
@@ -414,16 +438,18 @@ function tambahBarisPengeluaran(keterangan = '', jumlah = '0', hitungUlang = tru
   const inputKet = document.createElement('input');
   inputKet.type = 'text';
   inputKet.setAttribute('aria-label', 'Keterangan pengeluaran');
-  inputKet.className = 'w-full bg-white border border-gray-300 rounded px-2.5 py-1 text-sm focus:outline-none focus:border-blue-500 capitalize';
+  inputKet.className = 'auro-expense-description w-full bg-white border border-gray-300 rounded px-2.5 py-1 text-sm focus:outline-none focus:border-blue-500 capitalize';
   inputKet.value = toTitleCase(keterangan);
   inputKet.placeholder = 'Keterangan operasional...';
   inputKet.addEventListener('input', () => {
     handleInputTitleCase(inputKet);
     window.apakahAdaPerubahan = true;
+    ukurKolomKeteranganPengeluaran();
   });
   inputKet.addEventListener('blur', () => {
     inputKet.value = toTitleCase(inputKet.value.trim());
     window.apakahAdaPerubahan = true;
+    ukurKolomKeteranganPengeluaran();
   });
   tdKet.appendChild(inputKet);
 
@@ -456,6 +482,7 @@ function tambahBarisPengeluaran(keterangan = '', jumlah = '0', hitungUlang = tru
     if (yakinHapus) {
       tr.remove();
       urutkanNomorTabel();
+      ukurKolomKeteranganPengeluaran();
       hitungSemua();
     }
   });
@@ -470,8 +497,36 @@ function tambahBarisPengeluaran(keterangan = '', jumlah = '0', hitungUlang = tru
 
   urutkanNomorTabel();
   if (hitungUlang) {
+    ukurKolomKeteranganPengeluaran();
     hitungSemua();
   }
+}
+
+function ukurKolomKeteranganPengeluaran() {
+  const title = document.getElementById('judulKeteranganPengeluaran');
+  const table = title?.closest('table');
+  const measure = pengukurTeksPengeluaran;
+  if (!table || !measure) return;
+
+  const horizontalSpacing = (style) =>
+    parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) +
+    parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+  const measureText = (value, style) => {
+    measure.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    return measure.measureText(value).width;
+  };
+
+  const titleStyle = getComputedStyle(title);
+  const inputs = table.querySelectorAll('.auro-expense-description');
+  let width = measureText(title.textContent.trim().toUpperCase(), titleStyle) + horizontalSpacing(titleStyle);
+  if (inputs.length) {
+    const inputStyle = getComputedStyle(inputs[0]);
+    const spacing = horizontalSpacing(inputStyle) + horizontalSpacing(getComputedStyle(inputs[0].parentElement));
+    for (const input of inputs) {
+      width = Math.max(width, measureText(input.value, inputStyle) + spacing);
+    }
+  }
+  table.style.setProperty('--auro-expense-description-width', Math.ceil(width) + 'px');
 }
 
 function urutkanNomorTabel() {
@@ -596,7 +651,7 @@ function hitungSemua() {
     penjualan: penjualan,
     totalPengeluaran: totalPengeluaran,
     pengeluaran: arrPengeluaran,
-    gambar: currentGambarUrl,
+    gambar: simpanPosisiFoto(currentGambarUrl, posisiFotoUnit),
     gambarBase64: selectedGambarBase64,
     gambarNama: selectedGambarNama,
     saldoModalNikoId: selNiko && selNiko.value && !isNaN(Number(selNiko.value)) ? Number(selNiko.value) : null,
@@ -632,6 +687,7 @@ async function uploadGambarKeStorage(base64Data, namaFile) {
 
 async function kirimDataKeSheet() {
   hitungSemua();
+  const posisiSaatSimpan = posisiFotoUnit;
 
   const btnSimpan = document.getElementById('btnSimpan');
   const btnText = document.getElementById('btnText');
@@ -651,7 +707,7 @@ async function kirimDataKeSheet() {
     if (selectedGambarBase64 && selectedGambarNama) {
       const urlBaru = await uploadGambarKeStorage(selectedGambarBase64, selectedGambarNama);
       currentGambarUrl = urlBaru;
-      payloadData.gambar = urlBaru;
+      payloadData.gambar = simpanPosisiFoto(urlBaru, posisiSaatSimpan);
       selectedGambarBase64 = null;
       selectedGambarNama = null;
     }
@@ -805,11 +861,20 @@ async function hapusMotorDariSheet() {
 function handlePilihGambar(input) {
   if (input.files && input.files[0]) {
     const file = input.files[0];
+    input.value = '';
+    const nomorProses = ++prosesPilihFoto;
     const reader = new FileReader();
+    const laporkanGagal = () => {
+      if (nomorProses === prosesPilihFoto) tampilkanToast('Foto gagal dibuka. Coba pilih foto lain.');
+    };
+    reader.onerror = laporkanGagal;
 
     reader.onload = function (e) {
+      if (nomorProses !== prosesPilihFoto) return;
       const img = new Image();
+      img.onerror = laporkanGagal;
       img.onload = function () {
+        if (nomorProses !== prosesPilihFoto) return;
         const maxDimension = 800;
         let width = img.width;
         let height = img.height;
@@ -832,12 +897,14 @@ function handlePilihGambar(input) {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, width, height);
 
-        selectedGambarBase64 = canvas.toDataURL('image/jpeg', 0.7);
-        selectedGambarNama = file.name.replace(/\.[^/.]+$/, "") + ".jpg";
-
-        setPreviewGambarUI(selectedGambarBase64);
-
-        hitungSemua();
+        const base64 = canvas.toDataURL('image/jpeg', 0.7);
+        pengaturFoto.buka(base64, { x: 50, y: 50 }, (posisi) => {
+          selectedGambarBase64 = base64;
+          selectedGambarNama = file.name.replace(/\.[^/.]+$/, '') + '.jpg';
+          posisiFotoUnit = posisi;
+          setPreviewGambarUI(base64);
+          hitungSemua();
+        });
       };
       img.src = e.target.result;
     };
@@ -853,6 +920,8 @@ async function hapusGambar() {
   selectedGambarBase64 = null;
   selectedGambarNama = null;
   currentGambarUrl = '';
+  posisiFotoUnit = { x: 50, y: 50 };
+  prosesPilihFoto++;
 
   const inputGambar = document.getElementById('inputGambar');
   if (inputGambar) inputGambar.value = '';

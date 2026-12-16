@@ -205,6 +205,24 @@ const FLATPICKR_CONFIG = {
   locale: "id"
 };
 
+// Simpan komposisi di fragmen URL foto agar URL asli dan kolom gambar tetap bisa dipakai.
+function bacaPosisiFoto(url) {
+  const bagianHash = url.indexOf('#');
+  const match = bagianHash < 0 ? null : /([#&])auro-pos=(\d{1,3}),(\d{1,3})$/.exec(url.slice(bagianHash));
+  if (!match) return { src: url, x: 50, y: 50 };
+  return {
+    src: url.slice(0, bagianHash + match.index),
+    x: Math.min(100, Number(match[2])),
+    y: Math.min(100, Number(match[3]))
+  };
+}
+
+function simpanPosisiFoto(url, { x, y }) {
+  const { src } = bacaPosisiFoto(url);
+  if (!src || (x === 50 && y === 50)) return src;
+  return `${src}${src.includes('#') ? '&' : '#'}auro-pos=${x},${y}`;
+}
+
 /**
  * Fallback handler gambar unit motor jika gagal memuat
  */

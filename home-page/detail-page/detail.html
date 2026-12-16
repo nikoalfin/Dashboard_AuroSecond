@@ -68,7 +68,7 @@
                 <section class="auro-unit-photo" aria-labelledby="judulFotoUnit">
                     <h2 id="judulFotoUnit">Foto unit</h2>
                     <button type="button" id="btnPilihGambar" class="auro-unit-photo-preview"
-                        aria-label="Pilih atau ganti foto unit" onclick="document.getElementById('inputGambar').click()">
+                        aria-label="Pratinjau atau pilih foto unit" onclick="pratinjauFotoUnit()">
                         <img id="previewGambar" class="hidden" alt="Foto unit motor" referrerpolicy="no-referrer" />
                         <span id="placeholderGambar" class="auro-unit-photo-placeholder">
                             <i class="fa-solid fa-camera" aria-hidden="true"></i>
@@ -80,6 +80,10 @@
                         <button type="button" onclick="document.getElementById('inputGambar').click()"
                             class="auro-secondary font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer">
                             Pilih Foto
+                        </button>
+                        <button type="button" id="btnAturGambar" onclick="pratinjauFotoUnit()"
+                            class="auro-secondary font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer hidden">
+                            Atur Foto
                         </button>
                         <button type="button" id="btnHapusGambar" onclick="hapusGambar()"
                             class="auro-danger font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer hidden">
@@ -119,19 +123,19 @@
                 </div>
             </div>
 
-            <div class="auro-detail-expenses mb-6">
+            <div class="mb-6">
                 <div class="flex justify-between items-center mb-3 gap-2">
                     <h2 class="text-base font-bold text-gray-700">Daftar Uang Keluar</h2>
                     <button type="button" onclick="tambahBarisPengeluaran('', '0')" aria-label="Tambah Pengeluaran"
                         class="auro-primary font-bold text-xs px-3 py-2 rounded-lg cursor-pointer flex items-center gap-1.5">
-                        <span class="auro-add-icon" aria-hidden="true">+</span> <span>Tambah<span class="auro-expense-add-label"> Pengeluaran</span></span></button>
+                        <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i> Tambah Pengeluaran</button>
                 </div>
                 <div class="overflow-x-auto border border-gray-200 rounded-lg">
-                    <table class="w-full min-w-[420px] text-left border-collapse">
+                    <table class="auro-expense-table w-full min-w-[420px] text-left border-collapse">
                         <thead>
                             <tr class="bg-gray-100 text-gray-600 text-xs uppercase font-bold border-b border-gray-200">
                                 <th class="p-3 w-12 text-center hidden sm:table-cell">No</th>
-                                <th class="p-3">Keterangan</th>
+                                <th id="judulKeteranganPengeluaran" class="p-3">Keterangan</th>
                                 <th class="p-3 w-32 sm:w-40 text-left">Jumlah (Rp)</th>
                                 <th class="p-3 w-16 text-center">Aksi</th>
                             </tr>
@@ -187,6 +191,28 @@
         </div>
     </main>
 
+    <dialog id="pengaturFotoUnit" class="auro-photo-dialog" aria-labelledby="judulPengaturFoto">
+        <div class="auro-photo-dialog-content">
+            <h2 id="judulPengaturFoto">Atur Foto</h2>
+            <p>Geser foto di dalam bingkai untuk menentukan bagian yang terlihat.</p>
+            <div id="bingkaiPengaturFoto" class="auro-photo-frame">
+                <img id="gambarPengaturFoto" alt="Pratinjau posisi foto unit" draggable="false" referrerpolicy="no-referrer" />
+            </div>
+            <div class="auro-photo-sliders">
+                <label for="posisiFotoHorizontal">Kiri?kanan</label>
+                <input id="posisiFotoHorizontal" type="range" min="0" max="100" value="50" disabled />
+                <label for="posisiFotoVertikal">Atas?bawah</label>
+                <input id="posisiFotoVertikal" type="range" min="0" max="100" value="50" disabled />
+            </div>
+            <p id="statusPengaturFoto" role="status"></p>
+            <form method="dialog" class="auro-photo-dialog-actions">
+                <button type="button" id="resetPosisiFoto" class="auro-secondary" disabled>Tengahkan</button>
+                <button type="submit" class="auro-secondary">Batal</button>
+                <button type="button" id="terapkanPosisiFoto" class="auro-primary" disabled>Terapkan</button>
+            </form>
+        </div>
+    </dialog>
+
     <!-- toast synchronization -->
     <div id="customToast"
         class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 ease-out flex items-center gap-3 bg-slate-900 border border-slate-850 text-white px-5 py-3.5 rounded-xl shadow-2xl max-w-sm">
@@ -205,6 +231,7 @@
     <script src="../../config.js"></script>
     <script src="../../shared.js"></script>
     <script src="../../components/custom-select.js"></script>
+    <script src="photo-framing.js"></script>
     <script src="detail.js"></script>
 </body>
 
