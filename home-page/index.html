@@ -22,12 +22,13 @@
   <link rel="stylesheet" href="../components/calendar.css" />
   <script src="../components/confirm-modal.js"></script>
   <link rel="stylesheet" href="../components/auro-navigation.css" />
+  <link rel="stylesheet" href="showroom.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
   <script defer src="../components/auro-navigation.js"></script>
 </head>
 
 <body class="auro-shell min-h-screen">
-  <auro-navigation root="../" page="home"></auro-navigation>
+  <auro-navigation root="../" page="home" heading-in-content></auro-navigation>
   <div id="globalLoader" class="fixed inset-0 bg-white/80 z-50 flex flex-col items-center justify-center gap-3">
     <svg class="animate-spin h-9 w-9 text-blue-600" viewBox="0 0 100 100" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
       <path d="M 50 10 A 40 40 0 0 0 31.92 85.68 A 36.57 36.57 0 0 1 50 21.22 Z"/>
@@ -36,17 +37,23 @@
     <p class="text-xs font-bold text-gray-600 tracking-wide">Loading...</p>
   </div>
 
-  <main id="pageBeranda" class="auro-content hidden pb-8">
+  <main id="pageBeranda" class="auro-content auro-showroom hidden">
+    <section class="showroom-hero" aria-labelledby="judulShowroom">
+      <img id="fotoShowroom" class="showroom-hero-image" alt="" referrerpolicy="no-referrer" hidden />
+      <div class="showroom-hero-copy">
+        <h1 id="judulShowroom">Auro Second</h1>
+        <p>Etalase motor bekas. Lihat stok yang siap jual dan riwayat unit yang sudah terjual.</p>
+        <a href="#koleksiMotor" class="showroom-hero-link">Lihat koleksi <span aria-hidden="true">&#8595;</span></a>
+      </div>
+    </section>
 
     <!-- State Status Filter Aktif -->
     <input type="hidden" id="filterStatus" value="Ready" />
 
     <!-- Card Pembungkus Daftar Unit Motor -->
-    <section class="auro-inventory" aria-labelledby="judulDaftarUnit">
+    <section id="koleksiMotor" class="auro-inventory" aria-labelledby="judulDaftarUnit">
       <div class="auro-inventory-heading">
-        <h2 id="judulDaftarUnit" data-mobile-heading="Stok Motor">
-          Daftar Unit Motor
-        </h2>
+        <h2 id="judulDaftarUnit">Koleksi Motor</h2>
         <button onclick="bukaModalTambah()" aria-label="Tambah Unit"
           class="auro-primary font-bold text-xs sm:text-sm px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-lg shadow-sm hover:shadow transition cursor-pointer whitespace-nowrap flex items-center gap-1.5 sm:gap-2">
           <span class="auro-add-icon" aria-hidden="true">+</span> <span>Tambah<span class="auro-inventory-add-unit"> Unit</span></span>
@@ -75,13 +82,13 @@
         <!-- 2. Filter Waktu (Bulan & Tahun) Kompak Tanpa Makan Space -->
         <div class="auro-date-filters">
           <div class="min-w-0">
-            <select id="filterBulan"
+            <select id="filterBulan" aria-label="Filter bulan"
               class="w-full bg-white border border-gray-200 rounded-lg py-1.5 px-2.5 text-xs font-semibold text-gray-700 focus:outline-none focus:border-blue-500 shadow-sm cursor-pointer"
               onchange="renderBeranda()">
             </select>
           </div>
           <div class="min-w-0">
-            <select id="filterTahun"
+            <select id="filterTahun" aria-label="Filter tahun"
               class="w-full bg-white border border-gray-200 rounded-lg py-1.5 px-2.5 text-xs font-semibold text-gray-700 focus:outline-none focus:border-blue-500 shadow-sm cursor-pointer"
               onchange="renderBeranda()">
             </select>
@@ -91,6 +98,27 @@
       <div id="gridMotor" class="auro-unit-grid"></div>
     </section>
   </main>
+
+  <template id="templateKartuMotor">
+    <a class="showroom-card">
+      <div class="showroom-card-media">
+        <i class="fa-solid fa-motorcycle" data-photo-placeholder aria-hidden="true"></i>
+        <div class="showroom-card-photo"><img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden /></div>
+        <span class="showroom-status"></span>
+      </div>
+      <div class="showroom-card-body">
+        <h3></h3>
+        <dl class="showroom-dates">
+          <div><dt>Tanggal beli</dt><dd data-tanggal-beli></dd></div>
+          <div><dt>Tanggal jual</dt><dd data-tanggal-jual></dd></div>
+        </dl>
+        <div class="showroom-card-footer">
+          <dl class="showroom-card-cost"><dt>Total operasional</dt><dd></dd></dl>
+          <span class="showroom-card-arrow" aria-hidden="true">&#8599;</span>
+        </div>
+      </div>
+    </a>
+  </template>
 
   <!-- Modal Tambah Unit -->
   <div id="modalTambah" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden p-4">

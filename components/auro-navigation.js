@@ -2,6 +2,8 @@ class AuroNavigation extends HTMLElement {
   connectedCallback() {
     const root = this.getAttribute('root');
     const page = this.getAttribute('page');
+    const headingInContent = this.hasAttribute('heading-in-content');
+    const titleTag = headingInContent ? 'span' : 'h1';
     const home = root + 'home-page/';
     const links = [
       { page: 'home', title: 'Beranda', description: 'Pantau stok dan penjualan motor.', icon: 'fa-house', href: home + 'index.html' },
@@ -38,7 +40,7 @@ class AuroNavigation extends HTMLElement {
             <span class="auro-hamburger" aria-hidden="true"></span>
           </button>
           <div class="auro-page-heading">
-            <h1 id="judulHalamanAuro" class="auro-page-label"></h1>
+            <${titleTag} id="judulHalamanAuro" class="auro-page-label"></${titleTag}>
             <p class="auro-page-description" hidden></p>
           </div>
         </div>
@@ -62,8 +64,6 @@ class AuroNavigation extends HTMLElement {
     const pageLabel = this.querySelector('.auro-page-label');
     const desktopHeading = this.querySelector('.auro-page-heading');
     const mobileHeading = document.querySelector('[data-mobile-title-slot]') || this.querySelector('.auro-mobile-heading');
-    const inventoryTitle = page === 'home' ? document.querySelector('[data-mobile-heading]') : null;
-    const inventory = inventoryTitle?.closest('section');
     const menuLinks = this.querySelectorAll('[data-page]');
     const desktop = window.matchMedia('(min-width: 900px)');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -81,7 +81,7 @@ class AuroNavigation extends HTMLElement {
     const currentLink = links.find((link) => link.page === page);
     const subpage = this.getAttribute('subpage');
     const pageTitle = subpage || currentLink.title;
-    if (!subpage && currentLink.description) {
+    if (!headingInContent && !subpage && currentLink.description) {
       const pageDescription = this.querySelector('.auro-page-description');
       pageDescription.textContent = currentLink.description;
       pageDescription.hidden = false;
@@ -135,15 +135,11 @@ class AuroNavigation extends HTMLElement {
     this.events = new AbortController();
     const options = { signal: this.events.signal };
     const updateTitlePosition = () => {
-      const isMobileInventory = !desktop.matches && Boolean(inventoryTitle);
-      const mobileTitleTarget = inventoryTitle?.parentElement || mobileHeading;
-      const heading = desktop.matches ? desktopHeading : mobileTitleTarget;
-
-      pageLabel.textContent = isMobileInventory ? inventoryTitle.dataset.mobileHeading : pageTitle;
-      heading.prepend(pageLabel);
-      if (inventoryTitle && inventory) {
-        inventoryTitle.hidden = isMobileInventory;
-        inventory.setAttribute('aria-labelledby', isMobileInventory ? pageLabel.id : inventoryTitle.id);
+      pageLabel.textContent = pageTitle;
+      if (headingInContent) {
+        desktopHeading.hidden = !desktop.matches;
+      } else {
+        (desktop.matches ? desktopHeading : mobileHeading).prepend(pageLabel);
       }
       if (desktop.matches && dialog.open) finishClose();
     };

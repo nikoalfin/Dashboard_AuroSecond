@@ -59,6 +59,9 @@ function updateTabStatusUI(status = 'Ready') {
   if (bTerjual) bTerjual.className = inactiveBadge;
 
   const statusClean = String(status || '').trim().toLowerCase();
+  tabAll.setAttribute('aria-pressed', String(!statusClean));
+  tabReady.setAttribute('aria-pressed', String(statusClean === 'ready'));
+  tabTerjual.setAttribute('aria-pressed', String(statusClean === 'terjual'));
   if (statusClean === 'ready') {
     tabReady.className = `${baseTabClass} bg-white text-blue-600 font-bold shadow-sm`;
     if (bReady) bReady.className = 'px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-blue-100 text-blue-700';
@@ -123,6 +126,7 @@ async function tarikDataDariSheet() {
       isiDropdownTahun('filterTahun', listStokMotor);
       konfigurasiCustomSelect('filterTahun');
 
+      tampilkanFotoShowroom(listStokMotor);
       renderBeranda();
 
       const berandaPage = document.getElementById('pageBeranda');
@@ -138,9 +142,46 @@ async function tarikDataDariSheet() {
   }
 }
 
+function tampilkanFotoShowroom(motors) {
+  const image = document.getElementById('fotoShowroom');
+  const featured = motors.find((motor) => motor.gambar);
+  if (!image || image.hasAttribute('src') || !featured) return;
+
+  const foto = bacaPosisiFoto(featured.gambar);
+  image.style.objectPosition = `${foto.x}% ${foto.y}%`;
+  image.onload = () => { image.hidden = false; };
+  image.onerror = () => image.removeAttribute('src');
+  image.src = foto.src;
+}
+
+function buatKartuMotor(motor, status, template) {
+  const card = template.content.firstElementChild.cloneNode(true);
+  const badge = card.querySelector('.showroom-status');
+  card.href = `detail-page/detail.html?id=${encodeURIComponent(motor.id)}`;
+  card.querySelector('h3').textContent = motor.nama;
+  badge.dataset.status = status;
+  badge.textContent = motor.status || 'Status belum diisi';
+  card.querySelector('[data-tanggal-beli]').textContent = motor.tglBeli || '\u2014';
+  card.querySelector('[data-tanggal-jual]').textContent = motor.tglLaku || '\u2014';
+  card.querySelector('.showroom-card-cost dd').textContent = formatRupiah(motor.totalPengeluaran || 0);
+
+  if (motor.gambar) {
+    const foto = bacaPosisiFoto(motor.gambar);
+    const image = card.querySelector('img');
+    const placeholder = card.querySelector('[data-photo-placeholder]');
+    image.style.objectPosition = `${foto.x}% ${foto.y}%`;
+    image.addEventListener('load', () => { placeholder.hidden = true; }, { once: true });
+    image.addEventListener('error', () => handleMotorImageError(image, foto.src));
+    image.hidden = false;
+    image.src = foto.src;
+  }
+  return card;
+}
+
 function renderBeranda() {
   const grid = document.getElementById('gridMotor');
-  if (!grid) return;
+  const template = document.getElementById('templateKartuMotor');
+  if (!grid || !template) return;
   grid.innerHTML = '';
 
   // AMBIL NILAI INPUTAN FILTER DARI UI HTML
@@ -153,7 +194,7 @@ function renderBeranda() {
     totalTercatat = 0;
   let renderedCount = 0;
 
-  listStokMotor.forEach((motor, index) => {
+  listStokMotor.forEach((motor) => {
     // ⚡ PROSES FILTER DATA SECARA REALTIME
 
     // 2. Filter Status Unit
@@ -183,47 +224,7 @@ function renderBeranda() {
     else if (statusClean === 'terjual') terjual++;
     totalTercatat++;
 
-    // MEMBUAT ELEMENT CARD JIKA LOLOS SELEKSI FILTER
-    const card = document.createElement('div');
-    card.className = 'bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition duration-200 flex flex-col justify-between cursor-pointer transform hover:-translate-y-0.5';
-
-    card.addEventListener('click', () => {
-      // Navigasi ke halaman detail dengan path relatif baru
-      window.location.href = `detail-page/detail.html?id=${encodeURIComponent(motor.id)}`;
-    });
-
-    const imgHtml = motor.gambar
-      ? `<div class="w-full aspect-[4/3] rounded-lg overflow-hidden mb-3 bg-gray-100 border border-gray-100">
-           <img loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
-         </div>`
-      : `<div class="w-full aspect-[4/3] rounded-lg bg-gray-50 flex items-center justify-center mb-3 text-gray-300 border border-dashed border-gray-200"><i class="fa-solid fa-motorcycle text-3xl"></i></div>`;
-
-    card.innerHTML = `
-            <div class="flex justify-between items-center mb-3">
-                <div class="text-xs font-bold text-gray-400">#${listStokMotor.length - index}</div>
-                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase ${statusClean === 'ready' ? 'bg-blue-50 text-blue-600 border border-blue-200' : 'bg-emerald-50 text-emerald-600 border border-emerald-200'}">${motor.status}</span>
-            </div>
-            ${imgHtml}
-            <div>
-                <h3 class="text-base font-bold text-gray-800 capitalize mb-2">${motor.nama}</h3>
-                <div class="flex flex-col gap-1 mb-4">
-                    <p class="text-xs text-gray-400">Tgl Beli: ${motor.tglBeli || '-'}</p>
-                    <p class="text-xs text-gray-400">Tgl Jual: ${motor.tglLaku || '-'}</p>
-                </div>
-            </div>
-            <div class="border-t border-gray-100 pt-3 flex justify-between items-center text-xs text-gray-600 font-medium">
-                <span>Total Ops:</span><span class="font-bold text-gray-800">${formatRupiah(motor.totalPengeluaran || 0)}</span>
-            </div>
-        `;
-    if (motor.gambar) {
-      const foto = bacaPosisiFoto(motor.gambar);
-      const image = card.querySelector('img');
-      image.alt = motor.nama;
-      image.style.objectPosition = `${foto.x}% ${foto.y}%`;
-      image.addEventListener('error', () => handleMotorImageError(image, foto.src));
-      image.src = foto.src;
-    }
-    grid.appendChild(card);
+    grid.appendChild(buatKartuMotor(motor, statusClean, template));
     renderedCount++;
   });
 
