@@ -126,7 +126,6 @@ async function tarikDataDariSheet() {
       isiDropdownTahun('filterTahun', listStokMotor);
       konfigurasiCustomSelect('filterTahun');
 
-      tampilkanFotoShowroom(listStokMotor);
       renderBeranda();
 
       const berandaPage = document.getElementById('pageBeranda');
@@ -140,18 +139,6 @@ async function tarikDataDariSheet() {
   } finally {
     if (loader) loader.classList.add('hidden');
   }
-}
-
-function tampilkanFotoShowroom(motors) {
-  const image = document.getElementById('fotoShowroom');
-  const featured = motors.find((motor) => motor.gambar);
-  if (!image || image.hasAttribute('src') || !featured) return;
-
-  const foto = bacaPosisiFoto(featured.gambar);
-  image.style.objectPosition = `${foto.x}% ${foto.y}%`;
-  image.onload = () => { image.hidden = false; };
-  image.onerror = () => image.removeAttribute('src');
-  image.src = foto.src;
 }
 
 function buatKartuMotor(motor, status, template) {
